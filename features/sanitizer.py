@@ -5,10 +5,10 @@ from discord.ext import commands, tasks
 
 import utilitaires
 from features import BaseAutoAddedCog
-from utilitaires import Embed, ButtonModal, fail
+from utilitaires import ButtonModal, Embed, fail, webhook_send
 from utilitaires.config import config
 from utilitaires.decorateurs import logger
-from utilitaires.json import Transaction, JsonStore
+from utilitaires.json_wrapper import Transaction, JsonStore
 
 RENDERS = Transaction(JsonStore(config.get('SANITIZER_RENDER', 'sanitize_render.json')))
 EXCEPTIONS = Transaction(JsonStore(config.get('SANITIZER_WHITELIST', 'sanitize_whitelist.json')))
@@ -438,8 +438,6 @@ class SanitizeView(discord.ui.View):
 
 
 class Sanitizer:
-    WEBHOOK_NAME = '{bot_name} - Sanitizer'
-
     def __init__(self, message: discord.Message):
         self.message = message
 
@@ -470,28 +468,6 @@ class Sanitizer:
                 )
             )
 
-    async def get_webhook(self) -> discord.Webhook:
-        webhook_name = self.WEBHOOK_NAME.format(bot_name=self.message.guild.me.display_name)
-        if isinstance(channel := self.message.channel, discord.Thread):
-            channel = channel.parent
-        for webhook in await channel.webhooks():
-            if webhook.user.id == self.message.guild.me.id:
-                if webhook.name == webhook_name:
-                    return webhook
-                elif webhook.name.endswith(self.WEBHOOK_NAME.format(bot_name='')):
-                    await webhook.edit(name=webhook_name)
-                    return webhook
-        return await channel.create_webhook(
-            name=webhook_name,
-            avatar=await self.message.guild.me.avatar.read(),
-        )
-
-    async def webhook_send(self, *args, **kwargs):
-        webhook = await self.get_webhook()
-        if isinstance(thread := self.message.channel, discord.Thread):
-            kwargs['thread'] = thread
-        return await webhook.send(*args, **kwargs)
-
     # Update le message passé en paramètre, ou en crée un nouveau
     async def sanitize(self, *, message: discord.Message = None) -> discord.Message | None:
         msg = None
@@ -501,7 +477,7 @@ class Sanitizer:
                 if not view.is_empty:
                     if message is None:
                         if self.url_only and not view.has_queries:
-                            msg = await self.webhook_send(
+                            msg = await webhook_send(
                                 content=view.url_content,
                                 view=view,
                                 username=self.message.author.display_name,
