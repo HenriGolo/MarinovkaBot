@@ -86,4 +86,25 @@ def fail(*args, **kwargs) -> str:
     return f"\n{traceback.format_exc(*args, **kwargs)}\n\n"
 
 
+async def get_webhook(channel: discord.TextChannel | discord.Thread) -> discord.Webhook:
+    webhook_name = channel.guild.me.display_name
+    if isinstance(channel, discord.Thread):
+        channel = channel.parent
+    for webhook in await channel.webhooks():
+        if webhook.user.id == channel.guild.me.id:
+            if webhook.name == webhook_name:
+                return webhook
+    return await channel.create_webhook(
+        name=webhook_name,
+        avatar=await channel.guild.me.avatar.read(),
+    )
+
+
+async def webhook_send(channel: discord.TextChannel | discord.Thread, *args, **kwargs):
+    webhook = await get_webhook(channel)
+    if isinstance(channel, discord.Thread):
+        kwargs['thread'] = channel
+    return await webhook.send(*args, **kwargs)
+
+
 minuit = now(ms=False).replace(second=1, minute=0, hour=0).time()
