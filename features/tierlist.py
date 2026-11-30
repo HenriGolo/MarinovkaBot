@@ -251,13 +251,17 @@ class TierList:
 
 class UserTierList(TierList):
     @staticmethod
-    async def get_user_list_unranked(guild: discord.Guild, include_bots: bool = False) -> AsyncIterable[ItemInfo]:
+    def payload_from_user(user: discord.User) -> ItemInfo:
+        return {
+            'id': user.id,
+            'image_url': user.display_avatar.url
+        }
+
+    @classmethod
+    async def get_user_list_unranked(cls, guild: discord.Guild, include_bots: bool = False) -> AsyncIterable[ItemInfo]:
         async for member in guild.fetch_members(limit=None):
             if include_bots or not member.bot:
-                yield {
-                    'id': member.id,
-                    'image_url': member.avatar.url,
-                }
+                yield cls.payload_from_user(member)
 
     async def from_guild(
             self,
@@ -322,7 +326,7 @@ class MoveUsersTierlistRanks(discord.ui.DesignerModal):
                 if str(user['id']) in user_ids:
                     del data[idx]
             if tier == rank:
-                data.extend(users_data.get(user.id, {'id': user.id, 'image_url': user.avatar.url}) for user in users)
+                data.extend(users_data.get(user.id, UserTierList.payload_from_user(user)) for user in users)
             new_dict[tier] = data
         await interaction.followup.send(
             file=await self.tierlist.as_discord_file(
@@ -410,7 +414,7 @@ class ButtonSendTierlist(discord.ui.Button):
             ),
             view=GetUsersFromTierlistView(),
             username=interaction.user.display_name,
-            avatar_url=interaction.user.avatar.url
+            avatar_url=interaction.user.display_avatar.url
         )
 
 

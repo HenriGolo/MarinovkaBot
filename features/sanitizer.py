@@ -481,7 +481,7 @@ class Sanitizer:
                                 content=view.url_content,
                                 view=view,
                                 username=self.message.author.display_name,
-                                avatar_url=self.message.author.avatar.url,
+                                avatar_url=self.message.author.display_avatar.url,
                             )
                             await self.message.delete()
                         else:

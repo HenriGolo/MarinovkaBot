@@ -49,10 +49,9 @@ class Embed(discord.Embed):
         if isinstance(user, (discord.User, discord.Member)):
             kwargs = {
                 'name': user.display_name,
-                'url': user.jump_url
+                'url': user.jump_url,
+                'icon_url': user.display_avatar.url,
             }
-            if hasattr(user.avatar, 'url'):
-                kwargs['icon_url'] = user.avatar.url
             self.set_author(**kwargs)
             if not self.description:
                 self.description = user.mention
@@ -96,7 +95,7 @@ async def get_webhook(channel: discord.TextChannel | discord.Thread) -> discord.
                 return webhook
     return await channel.create_webhook(
         name=webhook_name,
-        avatar=await channel.guild.me.avatar.read(),
+        avatar=await channel.guild.me.display_avatar.read(),
     )
 
 
