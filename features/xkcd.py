@@ -14,7 +14,7 @@ from features import BaseAutoAddedCog
 from utilitaires import Embed
 from utilitaires.config import config
 from utilitaires.decorateurs import logger
-from utilitaires.json import Transaction, JsonStore
+from utilitaires.json_wrapper import Transaction, JsonStore
 
 COMIC_COOLDOWN = Transaction(JsonStore(config.get('XKCD_COOLDOWN_STORAGE', 'xkcd_cooldown.json')))
 
