@@ -478,6 +478,7 @@ class Sanitizer:
                     if message is None:
                         if self.url_only and not view.has_queries:
                             msg = await webhook_send(
+                                channel=self.message.channel,
                                 content=view.url_content,
                                 view=view,
                                 username=self.message.author.display_name,
